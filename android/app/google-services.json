@@ -1,0 +1,90 @@
+{
+  "project_info": {
+    "project_number": "910063750752",
+    "project_id": "dental-care-74c28",
+    "storage_bucket": "dental-care-74c28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:910063750752:android:205b135169d42a817bbd05",
+        "android_client_info": {
+          "package_name": "com.example.dental_care"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "910063750752-sjmtfhv24a7g2hd4j49mifmofaoo0pd6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.dental_care",
+            "certificate_hash": "4b4a60e46822183e5a251cdb714979b43e9e8aef"
+          }
+        },
+        {
+          "client_id": "910063750752-tbl4kad1d5kv6mdcgmm4eg5s2td64kq4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHYAGyGsqLPlqxY8jFclsOT9sk3wR0tb8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "910063750752-tbl4kad1d5kv6mdcgmm4eg5s2td64kq4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "910063750752-kibaovd8m76snpg8njs4ft8q1idu6013.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.dentalCare"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:910063750752:android:55d4ce70bd1ec2607bbd05",
+        "android_client_info": {
+          "package_name": "com.example.dentalcare"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "910063750752-tbl4kad1d5kv6mdcgmm4eg5s2td64kq4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHYAGyGsqLPlqxY8jFclsOT9sk3wR0tb8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "910063750752-tbl4kad1d5kv6mdcgmm4eg5s2td64kq4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "910063750752-kibaovd8m76snpg8njs4ft8q1idu6013.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.dentalCare"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

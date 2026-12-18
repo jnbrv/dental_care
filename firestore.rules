@@ -1,0 +1,351 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // AUTHENTICATION AND ROLE HELPERS
+    // ==========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isStaff() {
+      return signedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == 'reception_staff';
+    }
+
+    function isPatient() {
+      return signedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == 'patient';
+    }
+
+    function appointmentPath(id) {
+      return /databases/$(database)/documents/appointments/$(id);
+    }
+
+    function slotPath(id) {
+      return /databases/$(database)/documents/appointment_slots/$(id);
+    }
+
+    function occupiesSlot(status) {
+      return status == 'pending'
+        || status == 'confirmed';
+    }
+
+    function validTime(time) {
+      return time in [
+        '08:00 AM',
+        '10:00 AM',
+        '12:00 PM',
+        '02:00 PM',
+        '04:00 PM'
+      ];
+    }
+
+    // Only one canonical slot ID per date and time.
+    function validSlotId(dateKey, time, slotId) {
+      return
+        (time == '08:00 AM'
+          && slotId == dateKey + '_0800AM')
+        ||
+        (time == '10:00 AM'
+          && slotId == dateKey + '_1000AM')
+        ||
+        (time == '12:00 PM'
+          && slotId == dateKey + '_1200PM')
+        ||
+        (time == '02:00 PM'
+          && slotId == dateKey + '_0200PM')
+        ||
+        (time == '04:00 PM'
+          && slotId == dateKey + '_0400PM');
+    }
+
+    // ==========================================
+    // VALIDATE A NEW BOOKING AND SLOT INCREMENT
+    // ==========================================
+
+    function validNewBooking(appointmentId, slotId) {
+      let ap = appointmentPath(appointmentId);
+      let sp = slotPath(slotId);
+
+      let appointment = getAfter(ap).data;
+      let slot = getAfter(sp).data;
+
+      let oldCount = exists(sp)
+        ? get(sp).data.bookedCount
+        : 0;
+
+      return !exists(ap)
+        && existsAfter(ap)
+        && existsAfter(sp)
+
+        && appointment.patientId == request.auth.uid
+        && appointment.status == 'pending'
+        && appointment.slotId == slotId
+
+        && appointment.dateKey == slot.dateKey
+        && appointment.appointmentTime == slot.appointmentTime
+
+        && validTime(appointment.appointmentTime)
+        && validSlotId(
+          appointment.dateKey,
+          appointment.appointmentTime,
+          slotId
+        )
+
+        && slot.slotId == slotId
+        && slot.capacity == 5
+        && slot.bookedCount == oldCount + 1
+        && slot.bookedCount <= 5
+        && slot.bookedCount >= 1
+        && slot.lastChangedAppointmentId == appointmentId;
+    }
+
+    // ==========================================
+    // VALIDATE SLOT RELEASE
+    // ==========================================
+
+    function validSlotRelease(appointmentId, slotId) {
+      let ap = appointmentPath(appointmentId);
+      let sp = slotPath(slotId);
+
+      let oldAppointment = get(ap).data;
+      let newAppointment = getAfter(ap).data;
+
+      let oldSlot = get(sp).data;
+      let newSlot = getAfter(sp).data;
+
+      return exists(ap)
+        && existsAfter(ap)
+        && exists(sp)
+        && existsAfter(sp)
+
+        && oldAppointment.slotId == slotId
+        && occupiesSlot(oldAppointment.status)
+
+        && (
+          newAppointment.status == 'cancelled'
+          || newAppointment.status == 'completed'
+        )
+
+        && newAppointment.slotId == slotId
+
+        && oldSlot.bookedCount >= 1
+        && newSlot.bookedCount == oldSlot.bookedCount - 1
+
+        && newSlot.lastChangedAppointmentId == appointmentId
+        && newSlot.slotId == slotId;
+    }
+
+    // ==========================================
+    // USERS
+    // ==========================================
+
+    match /users/{userId} {
+
+      allow read: if signedIn()
+        && (
+          request.auth.uid == userId
+          || isStaff()
+        );
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'patient';
+
+      allow update: if
+        (
+          isStaff()
+          && request.resource.data.role == resource.data.role
+        )
+        ||
+        (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+        );
+
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // DENTAL SERVICES
+    // ==========================================
+
+    match /dental_services/{serviceId} {
+
+      allow read: if isPatient() || isStaff();
+
+      allow write: if isStaff();
+    }
+
+    // ==========================================
+    // APPOINTMENTS
+    // ==========================================
+
+    match /appointments/{appointmentId} {
+
+      allow read: if isStaff()
+        || (
+          isPatient()
+          && resource.data.patientId == request.auth.uid
+        );
+
+      // Patient creates an appointment and
+      // increments its matching slot atomically.
+      allow create: if isPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.dateKey is string
+        && request.resource.data.dateKey.matches('^[0-9]{8}$')
+        && request.resource.data.slotId is string
+        && request.resource.data.serviceIds is list
+        && request.resource.data.serviceIds.size() >= 1
+        && request.resource.data.serviceIds.size() <= 10
+        && request.resource.data.appointmentDate is timestamp
+        && request.resource.data.appointmentTime is string
+        && validNewBooking(
+          appointmentId,
+          request.resource.data.slotId
+        );
+
+      // Only Reception Staff can change appointment status.
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'status',
+               'staffNote',
+               'updatedAt'
+             ])
+        && request.resource.data.staffNote is string
+        && request.resource.data.staffNote.size() <= 1000
+        && request.resource.data.updatedAt == request.time
+
+        && (
+          // Same status: staff can update the note.
+          request.resource.data.status == resource.data.status
+
+          ||
+
+          // pending -> confirmed
+          (
+            resource.data.status == 'pending'
+            && request.resource.data.status == 'confirmed'
+          )
+
+          ||
+
+          // pending -> cancelled
+          (
+            resource.data.status == 'pending'
+            && request.resource.data.status == 'cancelled'
+            && validSlotRelease(appointmentId, resource.data.slotId)
+          )
+
+          ||
+
+          // confirmed -> cancelled
+          (
+            resource.data.status == 'confirmed'
+            && request.resource.data.status == 'cancelled'
+            && validSlotRelease(appointmentId, resource.data.slotId)
+          )
+
+          ||
+
+          // confirmed -> completed
+          (
+            resource.data.status == 'confirmed'
+            && request.resource.data.status == 'completed'
+            && validSlotRelease(appointmentId, resource.data.slotId)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // APPOINTMENT SLOTS
+    // ==========================================
+
+    match /appointment_slots/{slotId} {
+
+      allow read: if isPatient() || isStaff();
+
+      // First booking creates a slot with count 1.
+      allow create: if isPatient()
+        && request.resource.data.keys().hasOnly([
+          'slotId',
+          'dateKey',
+          'appointmentTime',
+          'bookedCount',
+          'capacity',
+          'lastChangedAppointmentId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.slotId == slotId
+        && request.resource.data.bookedCount == 1
+        && request.resource.data.capacity == 5
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && validNewBooking(
+          request.resource.data.lastChangedAppointmentId,
+          slotId
+        );
+
+      // Existing slot: either a new booking or
+      // a Reception Staff cancellation/completion.
+      allow update: if
+        (
+          isPatient()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys()
+               .hasOnly([
+                 'bookedCount',
+                 'lastChangedAppointmentId',
+                 'updatedAt'
+               ])
+          && request.resource.data.bookedCount
+               == resource.data.bookedCount + 1
+          && request.resource.data.bookedCount <= 5
+          && request.resource.data.updatedAt == request.time
+          && validNewBooking(
+               request.resource.data.lastChangedAppointmentId,
+               slotId
+             )
+        )
+
+        ||
+
+        (
+          isStaff()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys()
+               .hasOnly([
+                 'bookedCount',
+                 'lastChangedAppointmentId',
+                 'updatedAt'
+               ])
+          && request.resource.data.bookedCount
+               == resource.data.bookedCount - 1
+          && request.resource.data.updatedAt == request.time
+          && validSlotRelease(
+               request.resource.data.lastChangedAppointmentId,
+               slotId
+             )
+        );
+
+      allow delete: if false;
+    }
+  }
+}
