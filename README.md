@@ -1,13 +1,102 @@
-# dental_care
+# DentalCare – Dental Appointment Booking Application
 
-A new Flutter project.
+DentalCare is a mobile application developed using **Flutter and Firebase** to simplify dental appointment scheduling and management. It provides patients with a convenient way to explore dental services, book appointments, and manage their visit history, while allowing reception staff to manage appointment requests and patient bookings.
 
-## Getting Started
+The application is designed to provide an organized, accessible, and user-friendly dental appointment experience.
 
-This project is a starting point for a Flutter application.
- 
-## file directory
+## Project Objectives
 
+- Provide patients with an easy way to browse available dental services.
+- Allow patients to register and securely access their accounts.
+- Simplify dental appointment scheduling.
+- Help reception staff manage appointment requests and patient records.
+- Reduce scheduling conflicts and prevent appointment slot overcapacity.
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Flutter | Cross-platform mobile application development |
+| Dart | Application programming language |
+| Firebase Authentication | Patient and staff authentication |
+| Cloud Firestore | Database for users, services, and appointments |
+| Firebase Cloud Messaging | Push notifications and reminders (planned) |
+| Google Sign-In | Google account authentication |
+| Provider | State management |
+| GoRouter | Application navigation |
+
+## User Roles
+
+### 1. Patient
+Patients can:
+- Register and log in using email and password.
+- Sign in using a Google account.
+- View available dental services.
+- Select multiple dental services when booking.
+- Choose an available appointment date and time.
+- Review appointment details before confirmation.
+- View upcoming and previous appointments.
+- Manage their profile information.
+- Receive appointment-related notifications.
+
+### 2. Reception Staff
+Reception staff can:
+- Access the staff dashboard.
+- View appointment requests.
+- Review appointment details.
+- Manage patient appointments.
+- Update appointment statuses.
+- View patient information.
+
+## Main Features
+
+### Authentication
+- Patient registration and login.
+- Reception staff login.
+- Google Sign-In.
+- Forgot-password and password-reset functionality.
+- Firebase Authentication integration.
+
+### Dental Services
+- Display available dental services.
+- View service descriptions and estimated durations.
+- Organize services using Firestore data.
+
+### Appointment Booking
+The patient booking process consists of three steps:
+
+1. **Select Services** – Choose one or more dental services.
+2. **Choose Schedule** – Select an available appointment date and time.
+3. **Review Booking** – Review the selected services and appointment details before confirmation.
+
+### Appointment Scheduling Rules
+
+The application follows these scheduling rules:
+
+- Clinic operating hours: 8:00 AM–5:00 PM.
+- Operating days: Monday to Saturday.
+- Closed every Sunday.
+- Appointment slots are scheduled at two-hour intervals.
+- Maximum capacity: Five appointments per date and time slot.
+
+The booking system is designed to prevent double bookings and appointments exceeding the allowed slot capacity.
+
+### Patient Profiles and Booking History
+- Store patient profile information.
+- Display upcoming appointments.
+- Display previous appointments.
+- Keep patient booking records organized.
+
+### Notifications
+- Provide an in-app notification page.
+- Display appointment-related updates.
+- Support appointment reminders and notifications.
+
+## Project Structure
+
+The project follows a feature-based architecture to organize application screens, reusable widgets, data models, services, and repositories.
+
+```text
 dental_care/
 │
 ├── android/
@@ -15,90 +104,42 @@ dental_care/
 ├── web/
 │
 ├── lib/
-│   │
 │   ├── main.dart
 │   ├── firebase_options.dart
 │   │
 │   ├── app/
 │   │   ├── app.dart
 │   │   ├── router/
-│   │   │   ├── app_router.dart
-│   │   │   └── route_names.dart
 │   │   └── theme/
-│   │       ├── app_theme.dart
-│   │       ├── app_colors.dart
-│   │       └── app_text_styles.dart
 │   │
 │   ├── core/
 │   │   ├── constants/
-│   │   │   ├── app_constants.dart
-│   │   │   └── firebase_constants.dart
 │   │   ├── errors/
-│   │   │   └── app_exceptions.dart
 │   │   ├── utils/
-│   │   │   ├── validators.dart
-│   │   │   ├── date_formatter.dart
-│   │   │   └── helpers.dart
 │   │   └── widgets/
-│   │       ├── custom_button.dart
-│   │       ├── custom_text_field.dart
-│   │       ├── loading_indicator.dart
-│   │       └── custom_dialog.dart
 │   │
 │   ├── data/
 │   │   ├── models/
-│   │   │   ├── user_model.dart
-│   │   │   ├── patient_model.dart
-│   │   │   ├── staff_model.dart
-│   │   │   ├── appointment_model.dart
-│   │   │   └── dental_service_model.dart
-│   │   │
 │   │   ├── services/
-│   │   │   ├── firebase_auth_service.dart
-│   │   │   └── firestore_service.dart
-│   │   │
 │   │   └── repositories/
-│   │       ├── auth_repository.dart
-│   │       ├── user_repository.dart
-│   │       ├── appointment_repository.dart
-│   │       └── service_repository.dart
 │   │
 │   ├── features/
-│   │   │
 │   │   ├── authentication/
 │   │   │   ├── screens/
-│   │   │   │   ├── patient_login_screen.dart
-│   │   │   │   ├── patient_register_screen.dart
-│   │   │   │   ├── staff_login_screen.dart
-│   │   │   │   └── admin_login_screen.dart
 │   │   │   └── view_models/
-│   │   │       └── auth_view_model.dart
 │   │   │
 │   │   ├── patient/
 │   │   │   ├── screens/
-│   │   │   │   ├── patient_dashboard_screen.dart
-│   │   │   │   ├── services_screen.dart
-│   │   │   │   ├── booking_screen.dart
-│   │   │   │   ├── my_appointments_screen.dart
-│   │   │   │   └── patient_profile_screen.dart
 │   │   │   ├── widgets/
 │   │   │   └── view_models/
 │   │   │
 │   │   ├── reception/
 │   │   │   ├── screens/
-│   │   │   │   ├── reception_dashboard_screen.dart
-│   │   │   │   ├── appointment_requests_screen.dart
-│   │   │   │   ├── booking_details_screen.dart
-│   │   │   │   └── patients_screen.dart
 │   │   │   ├── widgets/
 │   │   │   └── view_models/
 │   │   │
 │   │   └── admin/
 │   │       ├── screens/
-│   │       │   ├── admin_dashboard_screen.dart
-│   │       │   ├── patient_accounts_screen.dart
-│   │       │   ├── staff_accounts_screen.dart
-│   │       │   └── account_details_screen.dart
 │   │       ├── widgets/
 │   │       └── view_models/
 │   │
@@ -106,11 +147,12 @@ dental_care/
 │       ├── widgets/
 │       └── models/
 │
-├── test/
-│   ├── unit/
-│   ├── widget/
-│   └── integration/
+├── functions/
+│   ├── index.js
+│   ├── package.json
+│   └── package-lock.json
 │
+├── test/
 ├── assets/
 │   ├── images/
 │   ├── icons/
@@ -118,3 +160,99 @@ dental_care/
 │
 ├── pubspec.yaml
 └── analysis_options.yaml
+```
+
+*Note: This is an architectural overview. Some directories and files may still be under development.*
+
+## Installation and Setup
+
+### Prerequisites
+
+Before running the project, make sure you have installed:
+
+- Flutter SDK
+- Dart SDK
+- Visual Studio Code or another compatible IDE
+- Git
+- A Firebase project
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+Navigate to the project directory:
+
+```bash
+cd dental_care
+```
+
+### 2. Install Dependencies
+
+```bash
+flutter pub get
+```
+
+### 3. Configure Firebase
+
+Connect the Flutter application to your own Firebase project.
+
+Make sure the following Firebase services are configured:
+
+- Firebase Authentication
+- Cloud Firestore
+
+For Android, configure the Firebase application and place the appropriate `google-services.json` file in:
+
+```text
+android/app/google-services.json
+```
+
+Ensure that `firebase_options.dart` contains the configuration generated for your Firebase project.
+
+### 4. Run the Application
+
+Connect an Android device or start an emulator, then execute:
+
+```bash
+flutter run
+```
+
+## Development Status
+
+DentalCare is currently under development.
+
+Implemented and ongoing work includes:
+
+- Patient authentication and registration.
+- Google Sign-In integration.
+- Firebase Authentication.
+- Firestore patient profiles.
+- Dental service management.
+- Patient appointment booking interface.
+- Appointment booking backend and capacity validation.
+- Reception staff appointment management.
+- Patient notifications.
+
+Some features and integrations are still being refined and tested.
+
+## Future Improvements
+
+- Complete appointment scheduling and validation.
+- Improve appointment status management.
+- Complete notification and reminder integration.
+- Improve application testing.
+- Refine the user interface and overall user experience.
+
+## Project Information
+
+**Project Name:** DentalCare  
+**Platform:** Mobile Application  
+**Framework:** Flutter  
+**Backend:** Firebase  
+**Programming Language:** Dart  
+
+---
+
+*DentalCare – Making dental appointment scheduling easier and more convenient.*
