@@ -12,18 +12,33 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isStaff() {
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // The caller has a profile with this role AND an active account.
+    // Profiles created before the Admin module have no accountStatus
+    // and count as active. A deactivated account fails every role
+    // check, so it loses all data access immediately, even if its
+    // sign-in session is still valid.
+    function hasActiveRole(role) {
       return signedIn()
-        && get(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.role == 'reception_staff';
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == role
+        && get(userPath(request.auth.uid)).data
+             .get('accountStatus', 'active') == 'active';
+    }
+
+    function isAdmin() {
+      return hasActiveRole('admin');
+    }
+
+    function isStaff() {
+      return hasActiveRole('reception_staff');
     }
 
     function isPatient() {
-      return signedIn()
-        && get(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.role == 'patient';
+      return hasActiveRole('patient');
     }
 
     function appointmentPath(id) {
@@ -151,28 +166,68 @@ service cloud.firestore {
 
     match /users/{userId} {
 
+      // Everyone can read their own profile, even when deactivated,
+      // so the app can tell them why they were signed out.
+      // Admins can read every profile. Reception Staff can only read
+      // Patient profiles.
       allow read: if signedIn()
         && (
           request.auth.uid == userId
-          || isStaff()
+          || isAdmin()
+          || (isStaff() && resource.data.role == 'patient')
         );
 
+      // Public registration can only create an active Patient.
+      // Nobody can self-assign the admin or reception_staff role.
       allow create: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.role == 'patient';
+        && request.resource.data.role == 'patient'
+        && request.resource.data.accountStatus == 'active';
 
-      allow update: if
-        (
-          isStaff()
-          && request.resource.data.role == resource.data.role
-        )
-        ||
-        (
-          signedIn()
-          && request.auth.uid == userId
-          && request.resource.data.role == resource.data.role
-        );
+      // Only an Admin can create a Reception Staff profile, and only
+      // for the account they just created.
+      allow create: if isAdmin()
+        && request.resource.data.role == 'reception_staff'
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.uid == userId;
 
+      // A user can edit only their own basic profile fields. They
+      // cannot touch role, accountStatus, email or createdAt, so a
+      // deactivated user cannot reactivate themselves.
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && resource.data.get('accountStatus', 'active') == 'active'
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'firstName',
+               'lastName',
+               'fullName',
+               'mobileNumber',
+               'dateOfBirth',
+               'updatedAt'
+             ]);
+
+      // Only an Admin can change another user's profile details or
+      // account status. The role can never change here, and Admin
+      // accounts cannot be edited or deactivated through the app.
+      allow update: if isAdmin()
+        && resource.data.role in ['patient', 'reception_staff']
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly([
+               'firstName',
+               'lastName',
+               'fullName',
+               'mobileNumber',
+               'accountStatus',
+               'updatedAt'
+             ])
+        && request.resource.data.get('accountStatus', 'active')
+             in ['active', 'deactivated']
+        && request.resource.data.updatedAt == request.time;
+
+      // Accounts are deactivated, never deleted.
       allow delete: if false;
     }
 

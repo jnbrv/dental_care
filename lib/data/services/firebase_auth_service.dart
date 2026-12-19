@@ -48,9 +48,14 @@ class FirebaseAuthService {
     final existingProfile = await getUserProfile(firebaseUser.uid);
 
     if (existingProfile != null) {
-      if (existingProfile.role != 'patient') {
+      if (existingProfile.role != UserRoles.patient) {
         await _auth.signOut();
         throw Exception('This Google account is not registered as a patient.');
+      }
+
+      if (existingProfile.isDeactivated) {
+        await _auth.signOut();
+        throw Exception(AccountStatus.deactivatedMessage);
       }
 
       return existingProfile;
@@ -72,13 +77,13 @@ class FirebaseAuthService {
       firstName: firstName,
       lastName: lastName,
       mobileNumber: '',
-      role: 'patient',
+      role: UserRoles.patient,
     );
 
     await _firestore
         .collection('users')
         .doc(firebaseUser.uid)
-        .set(patient.toMap());
+        .set(patient.toCreateMap());
 
     return patient;
   }
@@ -158,14 +163,14 @@ class FirebaseAuthService {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       mobileNumber: mobileNumber.trim(),
-      role: 'patient',
+      role: UserRoles.patient,
     );
 
     try {
       await _firestore
           .collection('users')
           .doc(firebaseUser.uid)
-          .set(patient.toMap());
+          .set(patient.toCreateMap());
 
       return patient;
     } catch (_) {
@@ -197,7 +202,24 @@ class FirebaseAuthService {
       throw Exception('User profile was not found.');
     }
 
+    if (profile.isDeactivated) {
+      await _auth.signOut();
+      throw Exception(AccountStatus.deactivatedMessage);
+    }
+
     return profile;
+  }
+
+  // Listen to the signed-in user's own profile so a deactivation
+  // takes effect immediately, even during an existing session.
+  Stream<UserModel?> watchUserProfile(String uid) {
+    return _firestore.collection('users').doc(uid).snapshots().map((document) {
+      if (!document.exists || document.data() == null) {
+        return null;
+      }
+
+      return UserModel.fromMap(document.id, document.data()!);
+    });
   }
 
   // Retrieve a user's Firestore profile.

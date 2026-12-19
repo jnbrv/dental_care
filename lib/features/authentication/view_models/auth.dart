@@ -18,6 +18,7 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<UserModel?>? _profileSubscription;
   int _authCheckId = 0;
 
   UserModel? _currentUser;
@@ -44,6 +45,8 @@ class AuthViewModel extends ChangeNotifier {
     final checkId = ++_authCheckId;
 
     if (firebaseUser == null) {
+      await _profileSubscription?.cancel();
+      _profileSubscription = null;
       _currentUser = null;
       _isInitializing = false;
       notifyListeners();
@@ -56,14 +59,25 @@ class AuthViewModel extends ChangeNotifier {
 
       if (checkId != _authCheckId) return;
 
-      _currentUser = userProfile;
-
       // An authenticated account without a Firestore profile
       // cannot enter the app.
       if (userProfile == null) {
+        _currentUser = null;
         await _authRepository.signOut();
         return;
       }
+
+      // A deactivated account cannot enter the app, even if its
+      // saved session is still valid.
+      if (userProfile.isDeactivated) {
+        _currentUser = null;
+        _errorMessage = AccountStatus.deactivatedMessage;
+        await _authRepository.signOut();
+        return;
+      }
+
+      _currentUser = userProfile;
+      _watchProfile(firebaseUser.uid);
     } catch (error) {
       if (checkId != _authCheckId) return;
 
@@ -75,6 +89,24 @@ class AuthViewModel extends ChangeNotifier {
 
     _isInitializing = false;
     notifyListeners();
+  }
+
+  // Sign the user out as soon as an Admin deactivates their account,
+  // without waiting for the next app launch.
+  void _watchProfile(String uid) {
+    _profileSubscription?.cancel();
+
+    _profileSubscription = _authRepository.watchUserProfile(uid).listen(
+      (profile) async {
+        if (profile != null && profile.isDeactivated) {
+          _currentUser = null;
+          _errorMessage = AccountStatus.deactivatedMessage;
+          notifyListeners();
+          await _authRepository.signOut();
+        }
+      },
+      onError: (_) {},
+    );
   }
 
   void clearMessages() {
@@ -227,6 +259,7 @@ class AuthViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _authSubscription?.cancel();
+    _profileSubscription?.cancel();
     super.dispose();
   }
 }

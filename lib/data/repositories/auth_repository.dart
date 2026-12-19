@@ -49,6 +49,10 @@ class AuthRepository {
     return _authService.getUserProfile(uid);
   }
 
+  Stream<UserModel?> watchUserProfile(String uid) {
+    return _authService.watchUserProfile(uid);
+  }
+
   Future<void> sendPasswordResetEmail(String email) {
     return _authService.sendPasswordResetEmail(email);
   }

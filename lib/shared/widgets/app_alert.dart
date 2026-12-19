@@ -1,7 +1,5 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-
 import '../../app/theme/app_colors.dart';
 
 enum AppAlertType { info, success, warning, error, feature }
