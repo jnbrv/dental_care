@@ -199,6 +199,7 @@ class AuthViewModel extends ChangeNotifier {
     required String email,
     required String password,
     String? expectedRole,
+    Set<String>? allowedRoles,
   }) async {
     clearMessages();
     _setLoading(true);
@@ -209,7 +210,11 @@ class AuthViewModel extends ChangeNotifier {
         password: password,
       );
 
-      if (expectedRole != null && user.role != expectedRole) {
+      final isRoleAllowed =
+          (expectedRole == null || user.role == expectedRole) &&
+          (allowedRoles == null || allowedRoles.contains(user.role));
+
+      if (!isRoleAllowed) {
         await _authRepository.signOut();
         _errorMessage = 'You are not authorized to access this login.';
         return null;

@@ -1,11 +1,24 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../../features/admin/screens/admin_dashboard_screen.dart';
+import '../../features/admin/screens/admin_login_screen.dart';
+import '../../features/admin/screens/create_staff_screen.dart';
+import '../../features/admin/screens/edit_user_screen.dart';
+import '../../features/admin/screens/staff_management_screen.dart';
+import '../../features/admin/screens/user_details_screen.dart';
+import '../../features/admin/screens/user_management_screen.dart';
+import '../../features/admin/view_models/admin_view_model.dart';
+import '../../features/admin/view_models/user_management_view_model.dart';
+import '../../features/admin/widgets/admin_shell.dart';
 import '../../features/authentication/screens/patient_login_screen.dart';
 import '../../features/authentication/screens/patient_register.dart';
 import '../../features/authentication/view_models/auth.dart';
 import '../../features/patient/screens/patient_dashboard.dart';
+import '../../features/reception/screens/reception_dashboard.dart';
+import '../theme/admin_theme.dart';
 import 'route_names.dart';
 
 class AppRouter {
@@ -28,7 +41,6 @@ class AppRouter {
         final isAuthenticationPage =
             location == RouteNames.patientLogin ||
             location == RouteNames.patientRegister ||
-            location == RouteNames.staffLogin ||
             location == RouteNames.adminLogin;
 
         final isDashboardPage =
@@ -36,16 +48,35 @@ class AppRouter {
             location == RouteNames.receptionDashboard ||
             location == RouteNames.adminDashboard;
 
+        // Admin login and every page behind it.
+        final isAdminArea = location.startsWith(RouteNames.adminPrefix);
+
         if (user == null) {
-          if (location == RouteNames.patientLogin ||
-              location == RouteNames.patientRegister) {
+          // Signed-out visitors may open any of the login pages.
+          if (isAuthenticationPage) {
             return null;
+          }
+
+          // An Admin who signs out (or opens an Admin link while signed out)
+          // lands on the Admin login instead of the patient login.
+          if (isAdminArea) {
+            return RouteNames.adminLogin;
           }
 
           return RouteNames.patientLogin;
         }
 
         final role = user.role.trim().toLowerCase();
+
+        // Admins can only use the Admin area. This is a convenience for the
+        // UI; the real protection is in firestore.rules.
+        if (role == 'admin') {
+          if (!isAdminArea || location == RouteNames.adminLogin) {
+            return RouteNames.adminDashboard;
+          }
+
+          return null;
+        }
 
         final String destination;
 
@@ -58,14 +89,17 @@ class AppRouter {
           case 'staff':
             destination = RouteNames.receptionDashboard;
             break;
-          case 'admin':
-            destination = RouteNames.adminDashboard;
-            break;
           default:
             destination = RouteNames.patientLogin;
         }
 
-        if (isAuthenticationPage ||
+        if (destination == location) {
+          return null;
+        }
+
+        // Patients and Reception Staff can never open an Admin page.
+        if (isAdminArea ||
+            isAuthenticationPage ||
             location == '/' ||
             (isDashboardPage && location != destination)) {
           return destination;
@@ -91,14 +125,11 @@ class AppRouter {
           builder: (context, state) => const PatientRegisterScreen(),
         ),
         GoRoute(
-          path: RouteNames.staffLogin,
-          builder: (context, state) =>
-              const PlaceholderScreen(title: 'Reception Staff Login'),
-        ),
-        GoRoute(
           path: RouteNames.adminLogin,
-          builder: (context, state) =>
-              const PlaceholderScreen(title: 'Admin Login'),
+          builder: (context, state) => Theme(
+            data: AdminTheme.darkTheme,
+            child: const AdminLoginScreen(),
+          ),
         ),
         GoRoute(
           path: RouteNames.patientDashboard,
@@ -106,34 +137,69 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.receptionDashboard,
-          builder: (context, state) =>
-              const PlaceholderScreen(title: 'Reception Dashboard'),
+          builder: (context, state) => const ReceptionDashboardScreen(),
         ),
-        GoRoute(
-          path: RouteNames.adminDashboard,
-          builder: (context, state) =>
-              const PlaceholderScreen(title: 'Admin Dashboard'),
+
+        // Signed-in Admin pages share one header, bottom bar and view models.
+        ShellRoute(
+          builder: (context, state, child) {
+            // Account pages keep the Patients or Staff tab highlighted.
+            final path = state.uri.path;
+
+            final shellLocation = path.startsWith('/admin-users')
+                ? (state.uri.queryParameters['from'] == 'staff'
+                      ? RouteNames.adminStaff
+                      : RouteNames.adminPatients)
+                : path;
+
+            return MultiProvider(
+              providers: [
+                ChangeNotifierProvider<AdminViewModel>(
+                  create: (_) => AdminViewModel()..loadDashboard(),
+                ),
+                ChangeNotifierProvider<UserManagementViewModel>(
+                  create: (_) => UserManagementViewModel(),
+                ),
+              ],
+              child: AdminShell(location: shellLocation, child: child),
+            );
+          },
+          routes: [
+            GoRoute(
+              path: RouteNames.adminDashboard,
+              builder: (context, state) => const AdminDashboardScreen(),
+            ),
+            GoRoute(
+              path: RouteNames.adminPatients,
+              builder: (context, state) => const UserManagementScreen(),
+            ),
+            GoRoute(
+              path: RouteNames.adminStaff,
+              builder: (context, state) => const StaffManagementScreen(),
+            ),
+            GoRoute(
+              path: RouteNames.adminStaffCreate,
+              builder: (context, state) => const CreateStaffScreen(),
+            ),
+            GoRoute(
+              path: RouteNames.adminUserDetails,
+              builder: (context, state) => UserDetailsScreen(
+                // The key makes a new account load fresh data.
+                key: ValueKey(state.pathParameters['uid']),
+                uid: state.pathParameters['uid']!,
+                fromStaff: state.uri.queryParameters['from'] == 'staff',
+              ),
+            ),
+            GoRoute(
+              path: RouteNames.adminUserEdit,
+              builder: (context, state) => EditUserScreen(
+                key: ValueKey(state.pathParameters['uid']),
+                uid: state.pathParameters['uid']!,
+              ),
+            ),
+          ],
         ),
       ],
-    );
-  }
-}
-
-class PlaceholderScreen extends StatelessWidget {
-  final String title;
-
-  const PlaceholderScreen({
-    super.key,
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Text('$title Screen'),
-      ),
     );
   }
 }

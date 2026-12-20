@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../data/repositories/patient_profile_repository.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../authentication/view_models/auth.dart';
 import '../widgets/patient_header.dart';
@@ -265,15 +266,22 @@ class PatientProfileScreen extends StatelessWidget {
       final updatedFirstName = updatedValues['firstName']!;
       final updatedLastName = updatedValues['lastName']!;
 
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
-        'firstName': updatedFirstName,
-        'lastName': updatedLastName,
-        'fullName': '$updatedFirstName $updatedLastName',
-        'mobileNumber': updatedValues['mobileNumber'],
-        'dateOfBirth':
-            DateTime.tryParse(updatedValues['dateOfBirth'] ?? '') ??
-            DateTime.now(),
-      });
+      final updatedDateOfBirth = DateTime.tryParse(
+        updatedValues['dateOfBirth'] ?? '',
+      );
+
+      // Never save a made-up date of birth.
+      if (updatedDateOfBirth == null) {
+        throw const FormatException('Invalid date of birth.');
+      }
+
+      await PatientProfileRepository().updateProfile(
+        uid: uid,
+        firstName: updatedFirstName,
+        lastName: updatedLastName,
+        mobileNumber: updatedValues['mobileNumber'] ?? '',
+        dateOfBirth: updatedDateOfBirth,
+      );
 
       if (!context.mounted) return;
 
@@ -288,7 +296,9 @@ class PatientProfileScreen extends StatelessWidget {
       AppAlert.error(
         context,
         title: 'Update failed',
-        message: 'Unable to update profile: $error',
+        message: error is FormatException
+            ? 'Please choose a valid date of birth.'
+            : PatientProfileRepository.friendlyError(error),
       );
     }
   }
@@ -459,6 +469,27 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
         context,
         title: 'Incomplete details',
         message: 'Please complete all fields.',
+      );
+      return;
+    }
+
+    if (RegExp(r'\d').hasMatch(firstName) ||
+        RegExp(r'\d').hasMatch(lastName)) {
+      AppAlert.warning(
+        context,
+        title: 'Invalid name',
+        message: 'Names cannot contain numbers.',
+      );
+      return;
+    }
+
+    final mobileDigits = mobileNumber.replaceAll(RegExp(r'\D'), '');
+
+    if (mobileDigits.length < 7 || mobileDigits.length > 15) {
+      AppAlert.warning(
+        context,
+        title: 'Invalid mobile number',
+        message: 'Please enter a valid mobile number.',
       );
       return;
     }

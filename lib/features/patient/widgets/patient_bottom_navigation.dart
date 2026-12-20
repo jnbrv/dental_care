@@ -28,6 +28,11 @@ class PatientBottomNavigation extends StatelessWidget {
       label: 'Notifications',
       destinationIndex: 3,
     ),
+    _NavigationItem(
+      icon: Icons.person_outline,
+      label: 'Profile',
+      destinationIndex: 4,
+    ),
   ];
 
   @override

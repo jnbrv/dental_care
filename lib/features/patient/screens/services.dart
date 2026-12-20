@@ -26,7 +26,7 @@ class PatientServicesScreen extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              PatientHeader(onProfilePressed: () => onNavigate(4)),
+              const PatientHeader(),
               const SizedBox(height: 180),
               const Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
@@ -39,7 +39,7 @@ class PatientServicesScreen extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              PatientHeader(onProfilePressed: () => onNavigate(4)),
+              const PatientHeader(),
               SizedBox(height: 280, child: _buildErrorState()),
             ],
           );
@@ -50,7 +50,7 @@ class PatientServicesScreen extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.zero,
           children: [
-            PatientHeader(onProfilePressed: () => onNavigate(4)),
+            const PatientHeader(),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
               child: Column(

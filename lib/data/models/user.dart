@@ -16,6 +16,18 @@ class UserRoles {
   static const String patient = 'patient';
   static const String receptionStaff = 'reception_staff';
   static const String admin = 'admin';
+
+  // Readable role name for screens.
+  static String label(String role) {
+    switch (role) {
+      case receptionStaff:
+        return 'Reception staff';
+      case admin:
+        return 'Admin';
+      default:
+        return 'Patient';
+    }
+  }
 }
 
 class UserModel {

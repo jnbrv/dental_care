@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../data/models/appointment.dart';
+import '../../../data/models/user.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/appointment_repository.dart';
 
 import '../../../data/models/dental_services.dart';
@@ -28,6 +30,7 @@ class AppointmentBookingScreen extends StatefulWidget {
 class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   final ServiceRepository _serviceRepository = ServiceRepository();
   final AppointmentRepository _appointmentRepository = AppointmentRepository();
+  final AuthRepository _authRepository = AuthRepository();
 
   bool _isSubmitting = false;
   int _currentStep = 0;
@@ -147,12 +150,59 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       return;
     }
 
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    // The patient's name and mobile number live in their Firestore profile,
+    // not in the Firebase Auth user (which has no phone number and no display
+    // name for email sign-ups). Read the saved profile so Reception Staff get
+    // real contact details.
+    UserModel? profile;
+
+    try {
+      profile = await _authRepository.getUserProfile(user.uid);
+    } catch (_) {
+      profile = null;
+    }
+
+    if (!mounted) return;
+
+    if (profile == null) {
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      AppAlert.feature(
+        context,
+        title: 'Could not load your profile',
+        message: 'Please check your connection and try again.',
+      );
+      return;
+    }
+
+    if (profile.mobileNumber.trim().isEmpty) {
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      AppAlert.feature(
+        context,
+        title: 'Add your mobile number',
+        message:
+            'The clinic needs a mobile number to contact you. '
+            'Please add it in your profile, then book again.',
+      );
+      widget.onNavigate(4);
+      return;
+    }
+
     final appointment = AppointmentModel(
       id: '',
       patientId: user.uid,
-      patientName: user.displayName ?? '',
-      patientEmail: user.email ?? '',
-      patientMobileNumber: user.phoneNumber ?? '',
+      patientName: profile.fullName.isEmpty ? 'Patient' : profile.fullName,
+      patientEmail: profile.email.isEmpty ? (user.email ?? '') : profile.email,
+      patientMobileNumber: profile.mobileNumber.trim(),
       serviceIds: selectedServices.map((service) => service.id).toList(),
       serviceNames: selectedServices.map((service) => service.name).toList(),
       serviceDurations: selectedServices
@@ -163,10 +213,6 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       status: AppointmentStatus.pending,
       staffNote: '',
     );
-
-    setState(() {
-      _isSubmitting = true;
-    });
 
     try {
       await _appointmentRepository.bookAppointment(appointment);
@@ -253,7 +299,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              PatientHeader(onProfilePressed: () => widget.onNavigate(4)),
+              const PatientHeader(),
               const SizedBox(height: 180),
               const Center(child: CircularProgressIndicator(color: teal)),
             ],
@@ -264,7 +310,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              PatientHeader(onProfilePressed: () => widget.onNavigate(4)),
+              const PatientHeader(),
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
@@ -284,7 +330,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
         return ListView(
           padding: EdgeInsets.zero,
           children: [
-            PatientHeader(onProfilePressed: () => widget.onNavigate(4)),
+            const PatientHeader(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Column(

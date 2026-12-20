@@ -1,11 +1,20 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../data/models/appointment.dart';
+import '../../../data/repositories/appointment_repository.dart';
+import '../../authentication/view_models/auth.dart';
 import '../widgets/patient_header.dart';
 
 enum PatientNotificationType { appointment, reminder, success, information }
 
 class _PatientNotification {
+  // Stable key such as "<appointmentId>:confirmed", used to remember which
+  // notifications were opened.
+  final String id;
+  final DateTime sortTime;
   final String title;
   final String message;
   final String time;
@@ -14,6 +23,8 @@ class _PatientNotification {
   bool isRead;
 
   _PatientNotification({
+    required this.id,
+    required this.sortTime,
     required this.title,
     required this.message,
     required this.time,
@@ -35,44 +46,197 @@ class PatientNotificationsScreen extends StatefulWidget {
 
 class _PatientNotificationsScreenState
     extends State<PatientNotificationsScreen> {
-  final List<_PatientNotification> _notifications = [
-    _PatientNotification(
-      title: 'Appointment request received',
-      message:
-          'Your appointment request has been submitted successfully. '
-          'We will notify you once it is reviewed.',
-      time: '10 min ago',
-      type: PatientNotificationType.appointment,
-      isToday: true,
-    ),
-    _PatientNotification(
-      title: 'Appointment reminder',
-      message:
-          'You have an upcoming dental appointment. '
-          'Please remember to arrive on time.',
-      time: '2 hours ago',
-      type: PatientNotificationType.reminder,
-      isToday: true,
-    ),
-    _PatientNotification(
-      title: 'Profile updated',
-      message: 'Your personal information has been updated successfully.',
-      time: 'Yesterday',
-      type: PatientNotificationType.success,
-      isToday: false,
-      isRead: true,
-    ),
-    _PatientNotification(
-      title: 'Welcome to DentalCare!',
-      message:
-          'Thank you for choosing DentalCare. '
-          'We are happy to help you take care of your smile.',
-      time: '2 days ago',
-      type: PatientNotificationType.information,
-      isToday: false,
-      isRead: true,
-    ),
-  ];
+  final AppointmentRepository _appointmentRepository = AppointmentRepository();
+
+  Stream<List<AppointmentModel>>? _appointments;
+
+  // Notifications are built from the patient's appointments, so they update
+  // by themselves when Reception Staff confirm, complete, or cancel a booking.
+  List<_PatientNotification> _notifications = [];
+
+  // Ids of notifications the patient has opened (kept while the app runs).
+  final Set<String> _readIds = {};
+
+  bool _isLoading = true;
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final patientId = context.read<AuthViewModel>().currentUser?.uid;
+
+    if (patientId != null) {
+      _appointments = _appointmentRepository.getPatientAppointments(patientId);
+    } else {
+      _isLoading = false;
+    }
+  }
+
+  // ------------------------------------------------------------
+  // BUILD NOTIFICATIONS FROM APPOINTMENTS
+  // ------------------------------------------------------------
+
+  List<_PatientNotification> _buildNotifications(
+    List<AppointmentModel> appointments, {
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final today = DateTime(current.year, current.month, current.day);
+    final result = <_PatientNotification>[];
+
+    _PatientNotification create({
+      required String id,
+      required DateTime time,
+      required String title,
+      required String message,
+      required PatientNotificationType type,
+      String? timeLabel,
+    }) {
+      final day = DateTime(time.year, time.month, time.day);
+
+      return _PatientNotification(
+        id: id,
+        sortTime: time,
+        title: title,
+        message: message,
+        time: timeLabel ?? _relativeTime(time, current),
+        type: type,
+        isToday: day == today,
+        isRead: _readIds.contains(id),
+      );
+    }
+
+    for (final appointment in appointments) {
+      final summary = _appointmentSummary(appointment);
+      final changedAt =
+          appointment.updatedAt ??
+          appointment.createdAt ??
+          appointment.appointmentDate;
+      final note = (appointment.staffNote ?? '').trim();
+      final noteText = note.isEmpty ? '' : '\n\nNote from the clinic: $note';
+
+      // The request itself.
+      result.add(
+        create(
+          id: '${appointment.id}:created',
+          time: appointment.createdAt ?? changedAt,
+          title: 'Appointment request received',
+          message:
+              'Your request for $summary has been submitted. '
+              'We will notify you once it is reviewed.',
+          type: PatientNotificationType.appointment,
+        ),
+      );
+
+      // What Reception Staff did with it.
+      switch (appointment.status) {
+        case AppointmentStatus.pending:
+          break;
+
+        case AppointmentStatus.confirmed:
+          result.add(
+            create(
+              id: '${appointment.id}:confirmed',
+              time: changedAt,
+              title: 'Appointment confirmed',
+              message:
+                  'Good news! Your appointment for $summary is confirmed. '
+                  'Please arrive a few minutes early.$noteText',
+              type: PatientNotificationType.success,
+            ),
+          );
+
+          // Reminder for confirmed visits happening today or tomorrow.
+          final visitDay = DateTime(
+            appointment.appointmentDate.year,
+            appointment.appointmentDate.month,
+            appointment.appointmentDate.day,
+          );
+          final daysAway = visitDay.difference(today).inDays;
+
+          if (daysAway == 0 || daysAway == 1) {
+            result.add(
+              create(
+                id: '${appointment.id}:reminder',
+                time: daysAway == 0 ? current : today,
+                title: 'Appointment reminder',
+                message:
+                    'You have an upcoming dental appointment for $summary. '
+                    'Please remember to arrive on time.',
+                type: PatientNotificationType.reminder,
+                timeLabel: daysAway == 0
+                    ? 'Today · ${appointment.appointmentTime}'
+                    : 'Tomorrow · ${appointment.appointmentTime}',
+              ),
+            );
+          }
+          break;
+
+        case AppointmentStatus.completed:
+          result.add(
+            create(
+              id: '${appointment.id}:completed',
+              time: changedAt,
+              title: 'Visit completed',
+              message:
+                  'Your visit for $summary is complete. '
+                  'Thank you for choosing DentalCare!$noteText',
+              type: PatientNotificationType.success,
+            ),
+          );
+          break;
+
+        case AppointmentStatus.cancelled:
+          result.add(
+            create(
+              id: '${appointment.id}:cancelled',
+              time: changedAt,
+              title: 'Appointment canceled',
+              message:
+                  'Your appointment for $summary was canceled. '
+                  'You can book a new schedule anytime.$noteText',
+              type: PatientNotificationType.appointment,
+            ),
+          );
+          break;
+      }
+    }
+
+    // Newest first, and keep the list a reasonable length.
+    result.sort((a, b) => b.sortTime.compareTo(a.sortTime));
+
+    return result.take(40).toList();
+  }
+
+  String _appointmentSummary(AppointmentModel appointment) {
+    final services = appointment.serviceNames.isEmpty
+        ? 'your visit'
+        : appointment.serviceNames.join(', ');
+    final date = DateFormat('MMM d, y').format(appointment.appointmentDate);
+
+    return '$services on $date at ${appointment.appointmentTime}';
+  }
+
+  String _relativeTime(DateTime time, DateTime now) {
+    final difference = now.difference(time);
+
+    if (difference.inMinutes < 1) return 'Just now';
+    if (difference.inMinutes < 60) return '${difference.inMinutes} min ago';
+    if (difference.inHours < 24 && time.day == now.day) {
+      final hours = difference.inHours;
+      return '$hours ${hours == 1 ? 'hour' : 'hours'} ago';
+    }
+
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(time.year, time.month, time.day);
+    final daysAgo = today.difference(day).inDays;
+
+    if (daysAgo == 1) return 'Yesterday';
+    if (daysAgo < 7) return '$daysAgo days ago';
+
+    return DateFormat('MMM d, y').format(time);
+  }
 
   int get _unreadCount =>
       _notifications.where((notification) => !notification.isRead).length;
@@ -81,6 +245,7 @@ class _PatientNotificationsScreenState
     setState(() {
       for (final notification in _notifications) {
         notification.isRead = true;
+        _readIds.add(notification.id);
       }
     });
   }
@@ -89,6 +254,7 @@ class _PatientNotificationsScreenState
     if (!notification.isRead) {
       setState(() {
         notification.isRead = true;
+        _readIds.add(notification.id);
       });
     }
   }
@@ -266,6 +432,31 @@ class _PatientNotificationsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final stream = _appointments;
+
+    if (stream == null) {
+      _notifications = [];
+      return _buildContent();
+    }
+
+    return StreamBuilder<List<AppointmentModel>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        _hasError = snapshot.hasError;
+        _isLoading =
+            !snapshot.hasData &&
+            !snapshot.hasError &&
+            snapshot.connectionState == ConnectionState.waiting;
+        _notifications = snapshot.hasData
+            ? _buildNotifications(snapshot.data!)
+            : [];
+
+        return _buildContent();
+      },
+    );
+  }
+
+  Widget _buildContent() {
     final todayNotifications = _notifications
         .where((notification) => notification.isToday)
         .toList();
@@ -277,7 +468,7 @@ class _PatientNotificationsScreenState
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        PatientHeader(onProfilePressed: () => widget.onNavigate?.call(4)),
+        const PatientHeader(),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
           child: Column(
@@ -329,7 +520,19 @@ class _PatientNotificationsScreenState
 
               const SizedBox(height: 22),
 
-              if (_notifications.isEmpty)
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                )
+              else if (_hasError)
+                _buildEmptyState(
+                  title: 'Could not load notifications',
+                  message: 'Please check your connection and try again later.',
+                )
+              else if (_notifications.isEmpty)
                 _buildEmptyState()
               else ...[
                 if (todayNotifications.isNotEmpty) ...[
@@ -472,7 +675,12 @@ class _PatientNotificationsScreenState
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState({
+    String title = 'No notifications yet',
+    String message =
+        'You will see appointment updates and '
+        'important announcements here.',
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 42),
       decoration: BoxDecoration(
@@ -480,29 +688,28 @@ class _PatientNotificationsScreenState
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(
+          const Icon(
             Icons.notifications_none_rounded,
             color: AppColors.primary,
             size: 48,
           ),
-          SizedBox(height: 14),
+          const SizedBox(height: 14),
           Text(
-            'No notifications yet',
-            style: TextStyle(
+            title,
+            style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'You will see appointment updates and '
-            'important announcements here.',
+            message,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
               height: 1.45,
