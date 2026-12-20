@@ -1,6 +1,6 @@
 # DentalCare – Dental Appointment Booking Application
 
-DentalCare is a mobile application developed using **Flutter and Firebase** to simplify dental appointment scheduling and management. It provides patients with a convenient way to explore dental services, book appointments, and manage their visit history, while allowing reception staff to manage appointment requests and patient bookings.
+DentalCare is a mobile application developed using **Flutter and Firebase** to simplify dental appointment scheduling and management. It provides patients with a convenient way to explore dental services, book appointments, and manage their visit history, while allowing reception staff to manage appointment requests and patient bookings, and an administrator to manage patient and staff accounts.
 
 The application is designed to provide an organized, accessible, and user-friendly dental appointment experience.
 
@@ -10,6 +10,7 @@ The application is designed to provide an organized, accessible, and user-friend
 - Allow patients to register and securely access their accounts.
 - Simplify dental appointment scheduling.
 - Help reception staff manage appointment requests and patient records.
+- Give administrators control over who can access the system, including creating and disabling staff accounts.
 - Reduce scheduling conflicts and prevent appointment slot overcapacity.
 
 ## Technologies Used
@@ -18,8 +19,9 @@ The application is designed to provide an organized, accessible, and user-friend
 |---|---|
 | Flutter | Cross-platform mobile application development |
 | Dart | Application programming language |
-| Firebase Authentication | Patient and staff authentication |
+| Firebase Authentication | Patient, staff, and admin authentication |
 | Cloud Firestore | Database for users, services, and appointments |
+| Firestore Security Rules | Role-based access control (patient, reception staff, admin) |
 | Firebase Cloud Messaging | Push notifications and reminders (planned) |
 | Google Sign-In | Google account authentication |
 | Provider | State management |
@@ -40,20 +42,36 @@ Patients can:
 - Receive appointment-related notifications.
 
 ### 2. Reception Staff
+Reception staff accounts are created by an Admin. Staff cannot register themselves. They sign in on the same login screen as patients and are taken to the staff dashboard automatically.
+
 Reception staff can:
-- Access the staff dashboard.
-- View appointment requests.
-- Review appointment details.
-- Manage patient appointments.
-- Update appointment statuses.
-- View patient information.
+- View an overview of today's appointments and pending requests.
+- Search and filter appointment requests by patient, booking ID, date, and status.
+- Review booking details.
+- Confirm, complete, or cancel appointments (cancelling releases the time slot).
+- Add staff notes to a booking.
+- Search patients and view their appointment history.
+
+### 3. Admin
+Admins sign in from the **Admin sign in** link on the login screen. The Admin workspace uses a dark theme.
+
+Admins can:
+- View account statistics and recently registered accounts.
+- Search and filter patient and staff accounts.
+- View and edit an account's name and mobile number.
+- Create Reception Staff accounts with a temporary password.
+- Send password reset emails.
+- Disable and re-enable accounts without deleting any records.
 
 ## Main Features
 
 ### Authentication
 - Patient registration and login.
-- Reception staff login.
-- Google Sign-In.
+- Reception staff login (accounts are created by an Admin).
+- Admin login on a separate sign-in page.
+- Role-based redirects after sign-in (patient, reception staff, or admin).
+- Disabled accounts are blocked at sign-in and signed out immediately.
+- Google Sign-In (patients).
 - Forgot-password and password-reset functionality.
 - Firebase Authentication integration.
 
@@ -80,6 +98,23 @@ The application follows these scheduling rules:
 - Maximum capacity: Five appointments per date and time slot.
 
 The booking system is designed to prevent double bookings and appointments exceeding the allowed slot capacity.
+
+### Reception Workspace
+- **Overview:** booking totals, pending requests, and today's appointments.
+- **Requests:** paged list with search, date filter, and status tabs, plus booking details with confirm, complete, and cancel actions.
+- **Patients:** searchable patient list with each patient's appointment history.
+
+### Admin Workspace
+- **Dashboard:** totals for patients, staff, active, and disabled accounts, and new registrations in the last 7 days.
+- **Patients and Staff:** search, status filter, account details, profile editing, password reset, and disable/enable.
+- **Create staff account:** the Admin sets a temporary password. The staff member can choose their own with "Forgot password".
+
+### Security
+- Permissions are enforced by Firestore Security Rules, not just by hiding screens.
+- Admin accounts cannot be created through the app.
+- Only an Admin can create Reception Staff profiles.
+- Accounts are never deleted from the app. Disabling keeps all records.
+- Passwords are handled only by Firebase Authentication and never stored in Firestore.
 
 ### Patient Profiles and Booking History
 - Store patient profile information.
@@ -126,20 +161,20 @@ dental_care/
 │   ├── features/
 │   │   ├── authentication/
 │   │   │   ├── screens/
+│   │   │   ├── widgets/
 │   │   │   └── view_models/
 │   │   │
 │   │   ├── patient/
 │   │   │   ├── screens/
-│   │   │   ├── widgets/
-│   │   │   └── view_models/
+│   │   │   └── widgets/
 │   │   │
 │   │   ├── reception/
-│   │   │   ├── screens/
+│   │   │   ├── screens/        # dashboard, overview, requests, booking details, patients
 │   │   │   ├── widgets/
-│   │   │   └── view_models/
+│   │   │   └── utils/          # filters and formatters
 │   │   │
 │   │   └── admin/
-│   │       ├── screens/
+│   │       ├── screens/        # login, dashboard, patients, staff, details, edit, create staff
 │   │       ├── widgets/
 │   │       └── view_models/
 │   │
@@ -152,6 +187,7 @@ dental_care/
 │   ├── package.json
 │   └── package-lock.json
 │
+├── firestore.rules
 ├── test/
 ├── assets/
 │   ├── images/
@@ -211,13 +247,54 @@ android/app/google-services.json
 
 Ensure that `firebase_options.dart` contains the configuration generated for your Firebase project.
 
-### 4. Run the Application
+### 4. Deploy the Firestore Security Rules
+
+The Admin and Reception features depend on the rules in `firestore.rules`. Deploy them with:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+You can also paste the file into **Firebase console > Firestore Database > Rules** and click **Publish**.
+
+*On Windows PowerShell, if the command is blocked, run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once, or use Command Prompt.*
+
+### 5. Create the First Admin Account
+
+Admin accounts cannot be created inside the app. Create the first one manually:
+
+1. In **Firebase console > Authentication > Users**, click **Add user**, enter the admin's email and password, and copy the **User UID**.
+2. In **Firestore Database**, open the `users` collection and add a document whose ID is that User UID, with these string fields:
+
+| Field | Value |
+|---|---|
+| `uid` | the same User UID |
+| `firstName`, `lastName` | the admin's name |
+| `fullName` | first and last name together |
+| `email` | the admin's email |
+| `mobileNumber` | the admin's mobile number |
+| `role` | `admin` |
+| `accountStatus` | `active` |
+
+After this, the Admin can create Reception Staff accounts from the app (**Staff > + Invite staff member**).
+
+### 6. Run the Application
 
 Connect an Android device or start an emulator, then execute:
 
 ```bash
 flutter run
 ```
+
+### Signing In
+
+| Role | How to sign in |
+|---|---|
+| Patient | Login screen. New patients can register. |
+| Reception Staff | The same login screen, with the account created by an Admin. |
+| Admin | **Admin sign in** link at the bottom of the login screen (web: `/admin-login`). |
+
+*The project is designed to work on the free Firebase Spark plan. It does not need Blaze features or Cloud Functions deployment.*
 
 ## Development Status
 
@@ -232,7 +309,9 @@ Implemented and ongoing work includes:
 - Dental service management.
 - Patient appointment booking interface.
 - Appointment booking backend and capacity validation.
-- Reception staff appointment management.
+- Reception staff workspace: overview, appointment requests, booking actions, and patient records.
+- Admin workspace: dashboard, patient and staff account management, and staff account creation.
+- Role-based Firestore Security Rules.
 - Patient notifications.
 
 Some features and integrations are still being refined and tested.
@@ -242,7 +321,10 @@ Some features and integrations are still being refined and tested.
 - Complete appointment scheduling and validation.
 - Improve appointment status management.
 - Complete notification and reminder integration.
-- Improve application testing.
+- Improve application testing, including Firestore rules tests.
+- Let Reception Staff create bookings for walk-in patients.
+- Admin management of dental services and appointment reports.
+- Require staff to change their temporary password at first sign-in.
 - Refine the user interface and overall user experience.
 
 ## Project Information
