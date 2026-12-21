@@ -76,7 +76,7 @@ class _ReceptionPatientsScreenState extends State<ReceptionPatientsScreen> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
       children: [
         const StaffPageIntro(
           eyebrow: 'STAFF WORKSPACE',
@@ -105,15 +105,15 @@ class _ReceptionPatientsScreenState extends State<ReceptionPatientsScreen> {
             isDense: true,
             contentPadding: const EdgeInsets.all(14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(9),
               borderSide: const BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(9),
               borderSide: const BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(9),
               borderSide: const BorderSide(
                 color: AppColors.primary,
                 width: 1.5,

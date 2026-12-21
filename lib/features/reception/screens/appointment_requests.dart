@@ -99,7 +99,7 @@ class _AppointmentRequestsScreenState extends State<AppointmentRequestsScreen> {
     final pageItems = visible.sublist(start, end);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
       children: [
         const StaffPageIntro(
           eyebrow: 'STAFF WORKSPACE',
@@ -179,8 +179,8 @@ class _EmptyRequests extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: const Column(

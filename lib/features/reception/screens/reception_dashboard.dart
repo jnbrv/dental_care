@@ -7,11 +7,12 @@ import '../../../data/repositories/appointment_repository.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../authentication/view_models/auth.dart';
 import '../widgets/reception_bottom_navigation.dart';
-import '../widgets/reception_drawer.dart';
 import '../widgets/reception_header.dart';
+import 'account.dart';
 import 'appointment_requests.dart';
 import 'overview.dart';
 import 'patients.dart';
+import 'services.dart';
 
 /// Home of the Reception Staff area (same idea as PatientDashboardScreen).
 ///
@@ -30,8 +31,9 @@ class _ReceptionDashboardScreenState extends State<ReceptionDashboardScreen> {
   static const int _overviewTab = 0;
   static const int _requestsTab = 1;
   static const int _patientsTab = 2;
+  static const int _servicesTab = 3;
+  static const int _accountTab = 4;
 
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final AppointmentRepository _appointmentRepository = AppointmentRepository();
 
   late final Stream<List<AppointmentModel>> _appointments;
@@ -48,7 +50,7 @@ class _ReceptionDashboardScreenState extends State<ReceptionDashboardScreen> {
   }
 
   void _navigateTo(int index) {
-    if (index < 0 || index > _patientsTab) return;
+    if (index < 0 || index > _accountTab) return;
 
     setState(() {
       _selectedIndex = index;
@@ -110,51 +112,41 @@ class _ReceptionDashboardScreenState extends State<ReceptionDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthViewModel>().currentUser;
-
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: AppColors.background,
-      endDrawer: ReceptionDrawer(
-        staffName: user?.fullName ?? '',
-        staffEmail: user?.email ?? '',
-        selectedIndex: _selectedIndex,
-        onNavigate: (index) {
-          Navigator.of(context).pop();
-          _navigateTo(index);
-        },
-        onSignOut: () {
-          Navigator.of(context).pop();
-          _signOut();
-        },
-      ),
       body: Column(
         children: [
-          ReceptionHeader(
-            onMenuPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-          ),
+          const ReceptionHeader(),
           Expanded(
-            child: StreamBuilder<List<AppointmentModel>>(
-              stream: _appointments,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const _MessageView(
-                    title: 'Could not load appointments',
-                    message:
-                        'Please check your connection and your staff '
-                        'permissions, then try again.',
-                  );
-                }
+            // The Account tab does not need appointments, so Sign out is
+            // always reachable, even if appointments fail to load.
+            child: _selectedIndex == _accountTab
+                ? ReceptionAccountScreen(onSignOut: _signOut)
+                : _selectedIndex == _servicesTab
+                ? const ReceptionServicesScreen()
+                : StreamBuilder<List<AppointmentModel>>(
+                    stream: _appointments,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const _MessageView(
+                          title: 'Could not load appointments',
+                          message:
+                              'Please check your connection and your staff '
+                              'permissions, then try again.',
+                        );
+                      }
 
-                if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
-                }
+                      if (!snapshot.hasData) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        );
+                      }
 
-                return _buildSelectedTab(snapshot.data!);
-              },
-            ),
+                      return _buildSelectedTab(snapshot.data!);
+                    },
+                  ),
           ),
         ],
       ),

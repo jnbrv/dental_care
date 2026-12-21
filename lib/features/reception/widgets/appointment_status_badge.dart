@@ -4,8 +4,8 @@ import '../../../app/theme/app_colors.dart';
 import '../../../data/models/appointment.dart';
 import '../utils/appointment_formatters.dart';
 
-/// Status pill from Figma: 100px wide, 6px padding, 16px radius, centered
-/// 12px semibold label.
+/// Compact status pill, the same look as the status pills on the patient's
+/// My Visits screen.
 class AppointmentStatusBadge extends StatelessWidget {
   final AppointmentStatus status;
 
@@ -40,11 +40,10 @@ class AppointmentStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 100,
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: _background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         AppointmentFormatters.statusLabel(status),
@@ -52,8 +51,7 @@ class AppointmentStatusBadge extends StatelessWidget {
         maxLines: 1,
         style: TextStyle(
           fontFamily: 'Inter',
-          fontSize: 12,
-          height: 1.45,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
           color: _foreground,
         ),

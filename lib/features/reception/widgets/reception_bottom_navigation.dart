@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 
-/// Bottom bar from Figma ("Staff navigation"): Overview, Requests, Patients.
-/// Text-only items, 48px high, 12px radius; the active item is filled.
+/// Bottom bar of the Reception area. Same look as the patient bar: an icon
+/// over a small label, with the selected item filled.
 class ReceptionBottomNavigation extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
@@ -14,61 +14,81 @@ class ReceptionBottomNavigation extends StatelessWidget {
     required this.onItemSelected,
   });
 
-  static const List<String> labels = ['Overview', 'Requests', 'Patients'];
+  static const List<_NavigationItem> _items = [
+    _NavigationItem(icon: Icons.dashboard_outlined, label: 'Overview'),
+    _NavigationItem(icon: Icons.event_note_outlined, label: 'Requests'),
+    _NavigationItem(icon: Icons.people_outline, label: 'Patients'),
+    _NavigationItem(icon: Icons.medical_services_outlined, label: 'Services'),
+    _NavigationItem(icon: Icons.person_outline, label: 'Account'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: const BoxDecoration(
-        color: AppColors.white,
+        color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.border, width: 1)),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: List.generate(labels.length, (index) {
-              final isSelected = index == selectedIndex;
+      child: Row(
+        children: List.generate(_items.length, (index) {
+          final item = _items[index];
+          final isSelected = selectedIndex == index;
 
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: index == labels.length - 1 ? 0 : 6,
-                  ),
-                  child: Material(
-                    color: isSelected ? AppColors.primary : AppColors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: () => onItemSelected(index),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        height: 48,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          labels[index],
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                right: index == _items.length - 1 ? 0 : 6,
+              ),
+              child: Material(
+                color: isSelected ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () => onItemSelected(index),
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 48,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          item.icon,
+                          size: 19,
+                          color: isSelected
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 14,
-                            height: 1.45,
+                            fontSize: 10,
                             fontWeight: FontWeight.w600,
                             color: isSelected
-                                ? AppColors.white
+                                ? Colors.white
                                 : AppColors.textSecondary,
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
-              );
-            }),
-          ),
-        ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
+}
+
+class _NavigationItem {
+  final IconData icon;
+  final String label;
+
+  const _NavigationItem({required this.icon, required this.label});
 }

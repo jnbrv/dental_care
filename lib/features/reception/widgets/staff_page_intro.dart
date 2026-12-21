@@ -31,7 +31,7 @@ class StaffPageIntro extends StatelessWidget {
             fontFamily: 'Inter',
             fontSize: 11,
             height: 1.45,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: AppColors.primary,
           ),
         ),
@@ -40,8 +40,8 @@ class StaffPageIntro extends StatelessWidget {
           title,
           style: const TextStyle(
             fontFamily: 'Inter',
-            fontSize: 28,
-            height: 1.45,
+            fontSize: 25,
+            height: 1.25,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -51,7 +51,7 @@ class StaffPageIntro extends StatelessWidget {
           subtitle,
           style: const TextStyle(
             fontFamily: 'Inter',
-            fontSize: 14,
+            fontSize: 13,
             height: 1.45,
             color: AppColors.textSecondary,
           ),

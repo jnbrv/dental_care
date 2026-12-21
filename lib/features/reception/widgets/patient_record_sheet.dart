@@ -76,9 +76,9 @@ class PatientRecordSheet extends StatelessWidget {
               name,
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 24,
+                fontSize: 22,
                 height: 1.3,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),

@@ -103,8 +103,8 @@ class RequestFilterBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -121,6 +121,8 @@ class RequestFilterBar extends StatelessWidget {
               color: AppColors.textPrimary,
             ),
             decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.white,
               hintText: 'Search patient name or booking ID',
               hintStyle: const TextStyle(
                 fontFamily: 'Inter',
@@ -130,15 +132,15 @@ class RequestFilterBar extends StatelessWidget {
               isDense: true,
               contentPadding: const EdgeInsets.all(14),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(9),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(9),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(9),
                 borderSide: const BorderSide(
                   color: AppColors.primary,
                   width: 1.5,
@@ -150,9 +152,9 @@ class RequestFilterBar extends StatelessWidget {
 
           // "Upcoming appointments  ↓"
           Material(
-            color: AppColors.white,
+            color: AppColors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(25),
               side: const BorderSide(color: AppColors.primary, width: 1.5),
             ),
             clipBehavior: Clip.antiAlias,

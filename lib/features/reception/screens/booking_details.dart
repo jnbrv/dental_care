@@ -25,7 +25,7 @@ class BookingDetailsScreen extends StatelessWidget {
     final booking = appointment;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
       children: [
         ReceptionButton(
           label: '← Back to appointment requests',
@@ -69,7 +69,7 @@ class _BookingContent extends StatelessWidget {
           'Booking details',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 28,
+            fontSize: 25,
             height: 1.25,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
@@ -91,8 +91,8 @@ class _BookingContent extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(14),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
@@ -104,7 +104,7 @@ class _BookingContent extends StatelessWidget {
                 name,
                 style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 24,
+                  fontSize: 22,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
@@ -274,8 +274,8 @@ class _BookingMissing extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: const Text(

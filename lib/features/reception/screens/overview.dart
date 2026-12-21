@@ -42,7 +42,7 @@ class ReceptionOverviewScreen extends StatelessWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
       children: [
         const StaffPageIntro(
           eyebrow: 'STAFF WORKSPACE',
@@ -59,8 +59,8 @@ class ReceptionOverviewScreen extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(14),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(

@@ -16,8 +16,8 @@ enum ReceptionButtonVariant {
   destructive,
 }
 
-/// Button copied from the Figma Reception frames: 48px high, 12px radius,
-/// 14px semibold label, centered.
+/// Same button shape as the patient screens: 48px high, fully rounded (25px
+/// radius), 14px semibold label, centered.
 class ReceptionButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -39,9 +39,9 @@ class ReceptionButton extends StatelessWidget {
       case ReceptionButtonVariant.solid:
         return AppColors.primary;
       case ReceptionButtonVariant.outlined:
-        return AppColors.white;
+        return AppColors.transparent;
       case ReceptionButtonVariant.destructive:
-        return AppColors.destructiveBackground;
+        return const Color(0xFFFFF1F2);
     }
   }
 
@@ -54,7 +54,7 @@ class ReceptionButton extends StatelessWidget {
       case ReceptionButtonVariant.outlined:
         return AppColors.deepCyan;
       case ReceptionButtonVariant.destructive:
-        return AppColors.error;
+        return const Color(0xFF9F253B);
     }
   }
 
@@ -63,7 +63,7 @@ class ReceptionButton extends StatelessWidget {
       case ReceptionButtonVariant.outlined:
         return const BorderSide(color: AppColors.primary, width: 1.5);
       case ReceptionButtonVariant.destructive:
-        return const BorderSide(color: AppColors.destructiveBorder, width: 1);
+        return const BorderSide(color: Color(0xFFFECDD3), width: 1);
       case ReceptionButtonVariant.primary:
       case ReceptionButtonVariant.solid:
         return BorderSide.none;
@@ -80,7 +80,7 @@ class ReceptionButton extends StatelessWidget {
         color: _background,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(25),
           side: _side,
         ),
         child: InkWell(
